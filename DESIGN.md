@@ -41,7 +41,11 @@ Người vibecode để AI viết phần lớn code và ít khi đọc lại. C�
 - Mỗi lỗi có: mức độ, `file:dòng`, vì sao nguy hiểm, cách sửa.
 
 ### Ngoài phạm vi v0.1
-Tự sửa code hoặc cấu hình server, dò cổng hay thử khai thác từ bên ngoài (`probe-auth` chỉ gửi một số ít request có kiểm soát tới site đã xác minh là của người dùng), server Windows, soi file cấu hình agent và MCP, phạm vi `--pr`/`--range`. Các mục này nằm ở lộ trình (mục 8). **Không làm giao diện đồ hoạ hay dashboard**, kể cả ở các bản sau: vibeguard chỉ là công cụ dòng lệnh, chạy bằng lệnh hoặc script.
+Để sang các bản sau (mục 8): tự sửa code hoặc cấu hình server, server Windows, soi file cấu hình agent và MCP, phạm vi `--pr`/`--range`.
+
+**Không bao giờ làm:**
+- dò cổng tuỳ ý hay thử khai thác website (SQL injection, XSS, brute force). `vibeguard web` mức 1 chỉ tải những gì người truy cập bình thường thấy; mức 2 và `probe-auth` chỉ gửi một số ít request có kiểm soát tới site đã xác minh là của người dùng;
+- giao diện đồ hoạ hay dashboard: vibeguard chỉ là công cụ dòng lệnh, chạy bằng lệnh hoặc script.
 
 ---
 
@@ -75,6 +79,9 @@ vibeguard mcp             # chạy MCP server qua stdio
 vibeguard init            # in đoạn cấu hình hook và MCP để người dùng tự dán vào
 vibeguard scan . --focus auth   # chỉ chấm đăng ký/đăng nhập/phiên, in phiếu chấm
 vibeguard probe-auth https://site --login /login   # thử trực tiếp form trên site của mình (mục 4.9)
+vibeguard web https://site            # quét website từ bên ngoài, không cần mã nguồn (mục 4.10)
+vibeguard web https://site --verified # mức 2, chỉ với site đã xác minh là của mình
+vibeguard verify https://site         # sinh mã và kiểm file .well-known / DNS TXT (dùng chung cho web, probe-auth, server --public-url)
 vibeguard rules           # liệt kê luật
 vibeguard explain <RULE>  # giải thích một luật
 ```
@@ -117,6 +124,7 @@ Nguyên tắc:
 | `explain_finding` | `rule_id` | Giải thích, ví dụ code sai và code đúng |
 | `check_package` | `ecosystem`, `name`, `version?` | Gói có tồn tại không, mới đăng bao lâu, có lỗ hổng không |
 | `scan_server` | `target` (`local` hoặc `ssh://…`), `sudo?`, `public_url?` | Lỗi cấu hình server và lỗi trong mã nguồn web trên đó |
+| `scan_url` | `url`, `verified?` | Kết quả khám website từ bên ngoài (mức 1, hoặc mức 2 nếu site đã xác minh) |
 
 ---
 
@@ -187,6 +195,14 @@ vibeguard/
 │   │   ├── nginx.rs         # hiểu cấu hình nginx/apache: root, autoindex, location, proxy_pass
 │   │   ├── dbconf.rs        # hiểu my.cnf, postgresql.conf, pg_hba.conf, mongod.conf, redis.conf
 │   │   └── external.rs      # kiểm từ bên ngoài với --public-url, --external-db-check
+│   ├── web/                 # vibeguard web (mục 4.10)
+│   │   ├── crawl.rs         # tải trang + JS/CSS cùng domain, ngân sách request, robots.txt
+│   │   ├── tls.rs           # chứng chỉ, phiên bản TLS, HSTS
+│   │   ├── headers.rs       # header bảo mật, cookie
+│   │   ├── fingerprint.rs   # nhận nền tảng + phiên bản từ HTML, header, đường dẫn tài nguyên
+│   │   ├── jsscan.rs        # tìm secret, endpoint, source map trong bundle JS
+│   │   └── verified.rs      # các kiểm tra mức 2 (chỉ chạy sau verify)
+│   ├── verify.rs            # xác minh chủ site, dùng chung cho web/probe-auth/server
 │   ├── rules/server.rs      # luật mục 4.6 chạy trên ServerFacts
 │   ├── hook.rs
 │   ├── mcp.rs           # JSON-RPC qua stdio, cùng kiểu với phusa
@@ -779,6 +795,69 @@ Tổng cho một lần chạy đầy đủ khoảng 45–60 request, trong kho�
 - Kết quả gộp vào **phiếu chấm đăng nhập** (mục 6). Nếu đọc code và thử trực tiếp cho kết quả khác nhau thì ghi cả hai. Ví dụ: "code có rate limit nhưng thử trực tiếp không bị chặn → có thể proxy hoặc CDN làm mọi request mang cùng IP, hoặc middleware chưa được gắn vào route".
 - Đề xuất xếp 3 mức như mục 4.8, kèm cách sửa theo nền tảng đã nhận diện (mục 4.7).
 
+
+### 4.10 Quét website từ bên ngoài (không cần mã nguồn)
+
+`vibeguard web <url>` khám một website chỉ từ những gì trình duyệt nhìn thấy. Có **hai mức**, và mức được chạy phụ thuộc vào việc site đã được xác minh là của người dùng hay chưa.
+
+| | Mức 1: Thụ động | Mức 2: Chủ động |
+|---|---|---|
+| Dùng cho | **Website bất kỳ** | Chỉ site đã xác minh bằng `vibeguard verify` (file `/.well-known/vibeguard-<mã>.txt` hoặc DNS `TXT`) |
+| Gửi gì | Chỉ những request một người truy cập bình thường cũng gửi: trang chủ, các trang công khai liên kết từ đó, file JS/CSS cùng domain | Thêm request tới đường dẫn không công khai và các phép thử có kiểm soát |
+| Ngân sách | Tối đa 50 trang và 100 tài nguyên, 2 request/giây, tôn trọng `robots.txt` | Thêm tối đa 100 request, 1 request/giây |
+| Kết luận trong báo cáo | "Khám từ bên ngoài", không chấm điểm toàn diện | Như mức 1, cộng phần kiểm chủ động |
+
+Mọi request gửi kèm `User-Agent: vibeguard/<phiên bản> (+<link giải thích>)` để chủ site nhận ra và lọc log.
+
+#### Mức 1: Thụ động, cho website bất kỳ
+
+| ID | Mức | Bắt gì |
+|---|---|---|
+| `WEB-NO-HTTPS` | 🟠 | Không có HTTPS, hoặc HTTP không chuyển sang HTTPS |
+| `WEB-TLS-WEAK` | 🟠 | Chứng chỉ hết hạn, sắp hết hạn (≤ 14 ngày), sai tên miền; còn nhận TLS 1.0/1.1 |
+| `WEB-NO-HSTS` | 🟡 | Thiếu header `Strict-Transport-Security` |
+| `WEB-HEADERS` | ⚪ | Thiếu CSP, `X-Frame-Options`/`frame-ancestors`, `X-Content-Type-Options`, `Referrer-Policy` |
+| `WEB-COOKIE-FLAGS` | 🟡 | Cookie trông như cookie phiên mà thiếu `HttpOnly`, `Secure`, `SameSite` |
+| `WEB-MIXED-CONTENT` | 🟡 | Trang HTTPS tải script hoặc form qua HTTP |
+| `WEB-JS-SECRET` | 🔴 | Bundle JS chứa secret: `service_role` Supabase, `sk_live_` Stripe, key OpenAI/Anthropic, AWS secret, private key, token GitHub. Không báo key được phép công khai (anon key Supabase, cấu hình web Firebase, `pk_live_` Stripe) |
+| `WEB-SOURCEMAP-PUBLIC` | 🟡 | `//# sourceMappingURL=` trỏ tới file `.map` tải được: lộ toàn bộ mã nguồn frontend. Chỉ kiểm file `.map` mà chính bundle JS tham chiếu |
+| `WEB-STACK-VULNERABLE` | theo CVSS | Nhận nền tảng và phiên bản (mục 4.7) từ thẻ `generator`, `?ver=`, đường dẫn `/wp-content/plugins/<tên>/`, `/_next/`, header `X-Powered-By`/`Server`, tên cookie; rồi tra OSV, kho lỗ hổng WordPress và `DEP-MUST-PATCH`. Ghi rõ độ chắc chắn của phiên bản đoán được |
+| `WEB-JS-LIB-OLD` | 🟡 | Thư viện frontend có lỗ hổng đã biết theo phiên bản (jQuery, Bootstrap, Lodash, Angular cũ…) |
+| `WEB-VERSION-DISCLOSURE` | ⚪ | Header hoặc HTML lộ phiên bản chính xác (`X-Powered-By: PHP/7.4.3`, `generator` WordPress) |
+| `WEB-LOGIN-FORM` | 🟠 | Form có `input[type=password]` gửi qua HTTP hoặc `method="get"`, thiếu token CSRF, chặn dán mật khẩu. Chỉ đọc HTML, **không gửi form** |
+| `WEB-ERROR-LEAK` | 🟡 | Trang công khai đang hiển thị stack trace, thông báo lỗi SQL, trang debug (Laravel Ignition, Django debug, Werkzeug) |
+| `WEB-API-HINT` | ℹ️ | Endpoint API, URL Supabase/Firebase, đường dẫn admin tìm thấy trong JS. Chỉ liệt kê để chủ site tự kiểm, **không gọi thử** |
+| `WEB-SECURITY-TXT` | ℹ️ | Có hay không `/.well-known/security.txt` (dùng để biết cách báo lỗi cho chủ site) |
+
+Khi thấy dấu hiệu cần kiểm sâu hơn (ví dụ JS có URL Supabase, site là WordPress), báo cáo ghi "cần chủ site xác minh để kiểm tiếp ở mức 2", không tự làm.
+
+#### Mức 2: Chủ động, chỉ cho site đã xác minh
+
+| ID | Mức | Cách thử |
+|---|---|---|
+| `WEBV-SENSITIVE-FILE` | 🔴 | `GET` một danh sách cố định: `/.env`, `/.git/HEAD`, `/.git/config`, `/wp-config.php.bak`, `/backup.zip`, `/db.sql`, `/.DS_Store`, `/phpinfo.php`, `/server-status`… (khoảng 40 đường dẫn). Chỉ kiểm mã trạng thái và vài byte đầu, không tải hết nội dung |
+| `WEBV-DIR-LISTING` | 🟡 | Liệt kê thư mục ở `/uploads/`, `/wp-content/uploads/`, `/static/`, `/backup/` |
+| `WEBV-WP-USERS` | 🟡 | `/wp-json/wp/v2/users`, `/?author=1` lộ tên đăng nhập |
+| `WEBV-WP-XMLRPC` | 🟡 | `xmlrpc.php` bật và nhận `system.multicall` (gửi 1 request `system.listMethods`, không thử đăng nhập) |
+| `WEBV-SUPABASE-RLS` | 🔴 | Dùng anon key và URL tìm được trong JS, gọi `GET /rest/v1/<bảng>?limit=1` với các bảng thấy trong bundle. **Chỉ đọc 1 dòng, chỉ ghi nhận "đọc được / bị chặn"**, không lưu dữ liệu vào báo cáo, không thử ghi |
+| `WEBV-FIREBASE-OPEN` | 🔴 | Đọc thử `/.json?shallow=true` của Realtime Database, hoặc một collection Firestore thấy trong JS, với cấu hình công khai |
+| `WEBV-CORS` | 🟠 | Gửi `Origin: https://evil.example`: API có phản hồi lại đúng origin đó kèm `Access-Control-Allow-Credentials: true` không |
+| `WEBV-DB-PORT` | 🔴 | Như `--external-db-check` (mục 4.6): mở rồi đóng kết nối TCP tới cổng database phổ biến trên IP của domain |
+| `WEBV-AUTH` | — | Gọi `probe-auth` (mục 4.9) nếu tìm thấy form đăng nhập và người dùng đã đặt tài khoản thử |
+
+#### Không làm, ở cả hai mức
+
+- Không gửi payload tấn công (SQL injection, XSS, path traversal, SSRF), không dò thư mục bằng wordlist lớn, không dò cổng ngoài danh sách database, không vượt CAPTCHA hay WAF.
+- **Không dùng secret tìm thấy.** Thấy key bị lộ trên site người khác thì chỉ báo, kèm 4 ký tự đầu và cuối, cùng hướng dẫn báo cho chủ site (`security.txt`, email `security@`). Không gọi thử API bằng key đó.
+- Không lưu nội dung trang hay dữ liệu cá nhân trong báo cáo, chỉ lưu bằng chứng rút gọn (URL, header, vài byte đã che).
+- Mức 2 không chạy nếu xác minh thất bại, và xác minh chỉ có hiệu lực 24 giờ cho đúng domain đó (subdomain phải xác minh riêng).
+
+#### Báo cáo
+
+- Tiêu đề ghi rõ **"Khám từ bên ngoài, mức 1"** hoặc **"mức 2"**, kèm danh sách những gì **không kiểm được khi không có mã nguồn**: cách băm mật khẩu, IDOR và phân quyền, SQL injection bên trong, cấu hình server và database.
+- Gợi ý bước tiếp: xác minh để chạy mức 2, rồi `vibeguard scan` mã nguồn và `vibeguard server` để khám đầy đủ.
+- `--out report.md` để gửi cho chủ site. Báo cáo mức 1 không chứa gì mà người ngoài không tự thấy được.
+
 ---
 
 ## 5. Hook Claude Code
@@ -873,6 +952,7 @@ reason = "dữ liệu giả cho test"
   - Mỗi nền tảng nhóm A (mục 4.7) có ít nhất một fixture riêng: `laravel-app/`, `php-thuan/`, `django-app/`, `flask-app/`, `react-vite-spa/`; nhóm B mỗi nền tảng một fixture nhỏ
   - `auth-*/`: mỗi nền tảng nhóm A có một bản đăng nhập tự viết cài sẵn lỗi (md5, thông báo lỗi lộ email, OTP `Math.random`, reset dựng từ header `Host`, không tạo lại session) và một bản viết đúng chuẩn để kiểm không báo nhầm
   - `probe-auth`: chạy trong Docker các app đăng nhập mẫu (Express, Laravel, Django, Next.js), mỗi app có bản sai (không rate limit, không tạo lại session, lộ email, trả OTP trong response) và bản đúng. Kiểm số request không vượt ngân sách, và không chạy được khi chưa xác minh chủ site
+  - `vibeguard web`: các site mẫu chạy trong Docker (WordPress có plugin cũ, Next.js lộ `service_role` trong bundle và có source map, Laravel bật debug, Supabase local chưa bật RLS); kiểm mức 1 không gửi request nào ngoài danh sách cho phép, không vượt ngân sách, và mức 2 bị từ chối khi chưa xác minh
   - `monorepo/`: Next.js + Laravel + Django trong cùng repo, kiểm tra nhận diện đúng từng thư mục con và không áp nhầm luật
   - `wp-plugin-vibecoded/`: plugin do AI viết, cài sẵn 10 lỗi
   - `wp-site-infected/`: site có file lõi bị sửa, webshell trong `uploads/`, dump `.sql` có script lạ
@@ -902,6 +982,8 @@ reason = "dữ liệu giả cho test"
 | Khám server làm treo hoặc nặng server đang chạy thật | Giới hạn CPU bằng `nice`/`ionice`; bỏ qua file lớn; tổng thời gian tối đa 5 phút; không quét `/proc` hay `/sys` sâu |
 | `probe-auth` bị dùng để tấn công site người khác, hoặc làm khoá tài khoản | Bắt buộc xác minh chủ site bằng file `.well-known` hoặc DNS; chỉ thử trên tài khoản thử của người dùng; trần cứng 100 request, 1 request/giây; dừng khi gặp `429`/CAPTCHA; cuối cùng đăng nhập đúng để chắc tài khoản thử không bị khoá |
 | `probe-auth` làm nhiễu log hoặc kích hoạt cảnh báo của WAF | Gửi `User-Agent: vibeguard-probe/<phiên bản>` để chủ site lọc log; báo trước số request sẽ gửi và hỏi xác nhận trước khi chạy (bỏ qua bằng `--yes`) |
+| `vibeguard web` bị dùng để do thám site người khác | Mức 1 chỉ tải những gì người truy cập bình thường thấy, tôn trọng `robots.txt`, ngân sách nhỏ; mọi thứ chủ động chỉ sau xác minh; không bao giờ dùng secret tìm thấy; `User-Agent` nhận diện được |
+| Đoán sai phiên bản từ bên ngoài → báo lỗ hổng không có thật | Ghi độ chắc chắn và căn cứ cho từng phiên bản đoán được; phiên bản không chắc thì báo "có thể ảnh hưởng" ở mức Info |
 | `--db-inspect` đụng vào database đang chạy thật | Chỉ bật khi người dùng yêu cầu; phiên chỉ đọc; giới hạn thời gian mỗi truy vấn; chỉ đọc bảng hệ thống (user, quyền), không đọc dữ liệu của app |
 | Người dùng chạy vào server không phải của mình | Ghi rõ điều khoản trong README; không có tính năng dò cổng hay thử khai thác; kiểm từ bên ngoài chỉ với domain do người dùng khai báo |
 | Script chạy trên server thật gây hại hoặc lộ dữ liệu | Danh sách lệnh cho phép cố định và được CI kiểm; không ghi file lên server; che mật khẩu ngay trong script trước khi gửi về; người dùng xem được script bằng `vibeguard server --print-script` trước khi chạy |
@@ -912,9 +994,9 @@ reason = "dữ liệu giả cho test"
 
 | Bản | Nội dung chính |
 |---|---|
-| **v0.1** | Những gì mô tả trong tài liệu này, gồm cả động cơ, skill và plugin (mục 9), phát hành **một lần, trọn gói**, không chia bản nhỏ. Thứ tự làm bên trong: lõi quét và báo cáo → secret, Supabase/Firebase, code chung → nhận diện nền tảng (4.7) → WordPress → đăng nhập (4.8) → khám server và database → `probe-auth` → hook và MCP → skill và plugin → kiểm thử tổng |
+| **v0.1** | Những gì mô tả trong tài liệu này, gồm cả động cơ, skill và plugin (mục 9), phát hành **một lần, trọn gói**, không chia bản nhỏ. Thứ tự làm bên trong: lõi quét và báo cáo → secret, Supabase/Firebase, code chung → nhận diện nền tảng (4.7) → WordPress → đăng nhập (4.8) → khám server và database → `probe-auth` → `vibeguard web` → hook và MCP → skill và plugin → kiểm thử tổng |
 | **v0.2** | `agent-audit`: tìm Unicode ẩn trong `CLAUDE.md`/`.cursorrules`/`AGENTS.md`, hook lạ trong `.claude/settings.json`, `.mcp.json`, lưu hash mô tả tool MCP để báo khi bị đổi. Thêm `--pr`/`--range` |
-| **v0.3** | Mở rộng kiểm từ bên ngoài cho site của chính người dùng: key lộ trong file JS public, `xmlrpc.php`, header bảo mật. Thêm `vibeguard fix` cho các sửa đơn giản (chuyển key sang `.env`, thêm `.gitignore`), khám server định kỳ và báo qua Telegram |
+| **v0.3** | Thêm `vibeguard fix` cho các sửa đơn giản (chuyển key sang `.env`, thêm `.gitignore`), khám server định kỳ và báo qua Telegram |
 | **v0.4** | Hook cho Cursor và Codex, git pre-commit, GitHub Action |
 | **v1.0** | Cầu nối sang vbsec cho rà soát sâu, chế độ managed cho team |
 
@@ -928,7 +1010,7 @@ reason = "dữ liệu giả cho test"
 7. ~~Quét server: chép binary hay chạy lệnh đọc qua SSH?~~ **Đã chốt:** Rust trên máy người dùng + script bash `server_facts.sh` chạy qua SSH, mã nguồn kéo về bằng `tar` để quét tại chỗ.
 8. Có gộp với skill `ssh-server-report` sẵn có thành một báo cáo "sức khoẻ và bảo mật server" không?
 9. `--db-inspect` có nên được phép đọc mật khẩu DB từ `.env` của app (`app-env`), hay chỉ dùng socket nội bộ của root/postgres?
-10. `probe-auth`: cách xác minh chủ site nào là mặc định, file `.well-known` hay DNS `TXT`? Có cho phép bỏ xác minh với `localhost` và domain `.test` khi chạy trên máy dev không?
+10. Xác minh chủ site (`vibeguard verify`, dùng chung cho `web --verified`, `probe-auth`, `server --public-url`): cách nào là mặc định, file `.well-known` hay DNS `TXT`? Có cho phép bỏ xác minh với `localhost` và domain `.test` khi chạy trên máy dev không?
 11. Tên repo và tài khoản GitHub để phát hành (cá nhân hay tổ chức, ví dụ `dangkhoagms/vibeguard`)? Có cần đăng ký tên `vibeguard` trên crates.io và Homebrew sớm để giữ tên không?
 
 ---
