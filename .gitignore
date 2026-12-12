@@ -1,0 +1,7 @@
+/target
+.DS_Store
+vibeguard-reports/
+.vibeguard/cache/
+.env
+.env.*
+!.env.example
