@@ -1,0 +1,8 @@
+[
+  "PHP-DISPLAY-ERRORS index.php:2",
+  "PHP-INCLUDE-INPUT index.php:8",
+  "PHP-SESSION-FIXATION login.php:7",
+  "PHP-SQLI-MYSQLI index.php:5",
+  "PHP-UPLOAD-NOCHECK upload.php:3",
+  "PHP-WEAK-PASSWORD login.php:3"
+]

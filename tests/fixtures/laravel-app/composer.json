@@ -1,0 +1,8 @@
+{
+  "require": {
+    "php": "^8.2",
+    "laravel/framework": "^10.10",
+    "barryvdh/laravel-debugbar": "^3.9"
+  },
+  "require-dev": { "laravel/telescope": "^4.17" }
+}

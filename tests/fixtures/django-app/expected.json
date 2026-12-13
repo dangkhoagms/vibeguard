@@ -1,0 +1,11 @@
+[
+  "DJ-ALLOWED-HOSTS-ALL mysite/settings.py:5",
+  "DJ-CSRF-EXEMPT blog/views.py:26",
+  "DJ-DEBUG-TRUE mysite/settings.py:4",
+  "DJ-DRF-ALLOWANY blog/views.py:38",
+  "DJ-DRF-ALLOWANY mysite/settings.py:10",
+  "DJ-MARK-SAFE blog/templates/blog/post.html:4",
+  "DJ-MARK-SAFE blog/views.py:23",
+  "DJ-RAW-SQL blog/views.py:11",
+  "DJ-SECRET-KEY mysite/settings.py:3"
+]

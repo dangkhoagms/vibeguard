@@ -1,0 +1,10 @@
+[
+  "DEP-MUST-PATCH package.json:",
+  "SECRET-PROVIDER-KEY app/api/chat/route.ts:2",
+  "SECRET-PUBLIC-ENV .env.local:3",
+  "SUPA-POLICY-TRUE supabase/migrations/20240101000000_init.sql:4",
+  "SUPA-RLS-DISABLED supabase/migrations/20240101000000_init.sql:6",
+  "SUPA-RLS-NO-POLICY supabase/migrations/20240101000000_init.sql:8",
+  "SUPA-RPC-DEFINER supabase/migrations/20240101000000_init.sql:12",
+  "SUPA-SERVICE-ROLE-CLIENT components/AdminPanel.tsx:3"
+]

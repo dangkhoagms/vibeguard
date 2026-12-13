@@ -1,0 +1,12 @@
+[
+  "CODE-CMD-INJECTION server.js:24",
+  "CODE-CORS-WILDCARD server.js:13",
+  "CODE-JWT-NOVERIFY server.js:28",
+  "CODE-SQLI-CONCAT server.js:18",
+  "CODE-TLS-OFF server.js:8",
+  "CODE-WEAK-HASH server.js:19",
+  "EXP-NO-HELMET server.js:11",
+  "EXP-NO-RATE-LIMIT-LOGIN server.js:17",
+  "SECRET-ENV-COMMITTED .env:",
+  "SECRET-HARDCODED-PASSWORD server.js:9"
+]

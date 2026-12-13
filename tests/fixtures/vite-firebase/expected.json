@@ -1,0 +1,6 @@
+[
+  "CODE-XSS-SINK src/render.ts:2",
+  "FIREBASE-RULES-OPEN database.rules.json:4",
+  "FIREBASE-RULES-OPEN firestore.rules:5",
+  "SECRET-PROVIDER-KEY src/pay.ts:2"
+]

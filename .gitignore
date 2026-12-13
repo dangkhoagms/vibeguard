@@ -5,3 +5,6 @@ vibeguard-reports/
 .env
 .env.*
 !.env.example
+# File .env trong dự án mẫu để test (không chứa secret thật: key giả dựng lúc chạy test)
+!tests/fixtures/**/.env
+!tests/fixtures/**/.env.*

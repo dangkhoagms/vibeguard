@@ -1,0 +1,14 @@
+[
+  "LARA-APP-KEY .env:3",
+  "LARA-BLADE-RAW resources/views/post.blade.php:5",
+  "LARA-DEBUG-PROD .env:4",
+  "LARA-DEVTOOLS-PROD composer.json:5",
+  "LARA-ENV-IN-PUBLIC public/.env:",
+  "LARA-MASS-ASSIGN app/Http/Controllers/PostController.php:23",
+  "LARA-MASS-ASSIGN app/Models/User.php:8",
+  "LARA-RAW-SQL app/Http/Controllers/PostController.php:13",
+  "LARA-ROUTE-NOAUTH routes/web.php:13",
+  "LARA-ROUTE-NOAUTH routes/web.php:14",
+  "SECRET-ENV-COMMITTED .env:",
+  "SECRET-ENV-COMMITTED public/.env:"
+]

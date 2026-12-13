@@ -1,0 +1,11 @@
+[
+  "CODE-CMD-INJECTION main.py:25",
+  "CODE-EVAL main.py:32",
+  "CODE-JWT-NOVERIFY main.py:44",
+  "CODE-TLS-OFF main.py:36",
+  "CODE-WEAK-HASH main.py:40",
+  "FAPI-CORS-CREDS-ALL main.py:13",
+  "FAPI-DOCS-PROD main.py:12",
+  "FAPI-RAW-SQL main.py:18",
+  "SECRET-PROVIDER-KEY main.py:10"
+]
