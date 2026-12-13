@@ -25,3 +25,6 @@ Thêm `--out report.md` để xuất Markdown, `--json` cho CI, `--fail-on high`
 ## Hai lớp trong một repo
 - **Động cơ (Rust):** CLI, hook Claude Code, MCP server, khám server qua script bash chỉ đọc. Nhanh, offline, kết quả cố định, không tốn token.
 - **Bộ não (skill):** AI đọc kết quả của động cơ, bỏ báo nhầm, soi lỗi logic, đề xuất và áp dụng bản sửa khi được đồng ý.
+
+## Giấy phép
+[MIT](LICENSE) © 2026 dangkhoagms

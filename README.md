@@ -1,5 +1,7 @@
 # vibeguard — security scanner for vibe-coded and AI-generated apps
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![Rust](https://img.shields.io/badge/Rust-2024-orange.svg)
+
 **English** · [Tiếng Việt](README.vi.md)
 
 **vibeguard** is a fast, offline security scanner (SAST) for apps built with AI coding tools such as Claude Code, Cursor, Lovable, Bolt and v0. It catches the mistakes AI-generated code ships with most often: leaked API keys, Supabase tables without Row Level Security, open Firebase rules, SQL injection, XSS, missing auth checks on API routes, and hacked WordPress sites. Reports are plain-language, in **English or Vietnamese**, with a fix for every finding.
@@ -89,3 +91,6 @@ A `.vibeguard.toml` file in the project disables rules, excludes paths or ignore
 
 ## Contributing
 Rules live in [`rules-data/rules.toml`](rules-data/rules.toml), with bilingual titles and fixes, and in `src/rules`, `src/stacks` and `src/wordpress`. Every rule has fixtures in `tests/fixtures`, including a set of safe code that must never be flagged. Run `cargo test`.
+
+## License
+[MIT](LICENSE) © 2026 dangkhoagms

@@ -3,6 +3,7 @@ name = "vibeguard"
 version = "0.1.0"
 edition = "2024"
 description = "Security scanner for vibe-coded and AI-generated apps: leaked keys, Supabase RLS, Firebase rules, framework flaws, WordPress malware"
+license = "MIT"
 repository = "https://github.com/dangkhoagms/vibeguard"
 readme = "README.md"
 keywords = ["security", "scanner", "sast", "supabase", "wordpress"]
