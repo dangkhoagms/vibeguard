@@ -1,0 +1,1 @@
+{ "name": "safe", "dependencies": { "@supabase/supabase-js": "^2", "postgres": "^3", "@prisma/client": "^5", "jsonwebtoken": "^9" } }

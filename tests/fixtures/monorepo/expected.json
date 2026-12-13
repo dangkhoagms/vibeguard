@@ -1,0 +1,11 @@
+[
+  "CODE-SQLI-CONCAT backend/scripts/seed.py:6",
+  "DEP-MUST-PATCH apps/web/package-lock.json:",
+  "DJ-DEBUG-TRUE api/api/settings.py:4",
+  "LARA-MASS-ASSIGN backend/app/Models/User.php:8",
+  "NEXT-ACTION-NOAUTH apps/web/app/actions/posts.ts:6",
+  "NEXT-CLIENT-SECRET-IMPORT apps/web/components/PostList.tsx:3",
+  "NEXT-IMAGE-ANY-HOST apps/web/next.config.ts:2",
+  "NEXT-MIDDLEWARE-ONLY-AUTH apps/web/middleware.ts:",
+  "NEXT-ROUTE-NOAUTH apps/web/app/api/posts/route.ts:7"
+]

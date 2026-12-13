@@ -1,0 +1,5 @@
+# Cấu hình khi vibeguard tự quét repo của chính nó.
+[[ignore]]
+path = "tests/fixtures/**"
+reason = "dự án mẫu cài sẵn lỗi có chủ đích để test (DESIGN.md mục 7)"
+

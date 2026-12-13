@@ -1,0 +1,6 @@
+[
+  "FLASK-DEBUG app.py:25",
+  "FLASK-SECRET-KEY app.py:4",
+  "FLASK-SEND-FILE app.py:16",
+  "FLASK-SSTI app.py:10"
+]

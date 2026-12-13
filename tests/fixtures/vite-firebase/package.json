@@ -1,0 +1,1 @@
+{ "name": "spa", "devDependencies": { "vite": "^6.0.0" }, "dependencies": { "firebase": "^11.0.0" } }

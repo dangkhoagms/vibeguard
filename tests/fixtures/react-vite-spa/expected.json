@@ -1,0 +1,6 @@
+[
+  "SPA-ADMIN-ROUTE-BUNDLED src/App.tsx:7",
+  "SPA-BUILD-SOURCEMAP vite.config.ts:6",
+  "SPA-CLIENT-ONLY-AUTH src/pages/Admin.tsx:4",
+  "SPA-TOKEN-LOCALSTORAGE src/auth.ts:2"
+]
